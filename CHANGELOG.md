@@ -13,6 +13,19 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
   Workflow-only, so nothing reaches the Packagist dist.
 
 ### Documentation
+- **The `monad/clarity` version this skeleton resolves to is now `1.14.0`** (was `1.12.2`;
+  1.13.0 was never recorded here, so this entry covers both minors). 1.13.0 answers `HEAD` on
+  every GET route and names the allowed methods in an `Allow` header on every 405. 1.14.0 lets
+  a migration declare a bigger text column: `text('notes', size: TextSize::Medium)` creates a
+  `MEDIUMTEXT` on MySQL. Nothing in this repository's code changes, and the constraint stays
+  `^1.0`.
+
+  Clarity's `ReleasePolicy.md` items 8 and 9, done from this side. **`RepoMap.md` was synced:**
+  Clarity's `v1.14.0` copy lists the new `src/Services/Schema/TextSize.php`, and this mirror
+  now matches it byte for byte. `CrossRepoContracts.md` is byte-identical to Clarity's
+  `v1.14.0` copy, so it did not change. A fresh `create-project` resolved Clarity `v1.14.0`
+  from Packagist; after `migrate`, `mitosis health` passed every check.
+
 - **The `monad/clarity` version this skeleton resolves to is now `1.12.2`** (was `1.12.1`).
   1.12.2 is a patch: `Gemini::complete()` sends its API key in an `x-goog-api-key` header
   instead of a `?key=` query parameter, so the key no longer reaches access logs or anything
