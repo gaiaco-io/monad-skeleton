@@ -13,6 +13,23 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
   Workflow-only, so nothing reaches the Packagist dist.
 
 ### Documentation
+- **The `monad/clarity` version this skeleton resolves to is now `1.14.1`** (was `1.14.0`).
+  1.14.1 is a patch: `php mitosis setup` skips each table that already exists, so running it
+  again changes nothing, and a run that stopped halfway can be finished by running it again.
+  Until 1.14.1 a second run failed on the existing `uq_sessions_digest` index. Nothing in this
+  repository's code changes, and the constraint stays `^1.0`.
+
+  Clarity's `ReleasePolicy.md` items 4, 8 and 9, done from this side.
+  - **Item 4:** a fresh `create-project` resolved Clarity `v1.14.1` from Packagist, at
+    `44739f0`. On MySQL 9.1.0, `setup` created both tables, and a second `setup` exited 0 with
+    `Setup already complete`. Each table then had exactly its own indexes: `PRIMARY` and
+    `idx_caches_expires_at` on `caches`, and `PRIMARY`, `uq_sessions_digest` and
+    `idx_sessions_user_id` on `sessions`. After `migrate`, `mitosis health` passed every check
+    with exit code 0.
+  - **Item 8:** `CrossRepoContracts.md` and `RepoMap.md` are byte-identical between Clarity's
+    `v1.14.0` and `v1.14.1`, so neither mirror changed.
+  - **Item 9:** the "resolves to" line above.
+
 - **The `monad/clarity` version this skeleton resolves to is now `1.14.0`** (was `1.12.2`;
   1.13.0 was never recorded here, so this entry covers both minors). 1.13.0 answers `HEAD` on
   every GET route and names the allowed methods in an `Allow` header on every 405. 1.14.0 lets
