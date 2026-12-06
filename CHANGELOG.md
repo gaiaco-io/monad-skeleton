@@ -13,6 +13,20 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
   Workflow-only, so nothing reaches the Packagist dist.
 
 ### Documentation
+- **The `monad/clarity` version this skeleton resolves to is now `1.16.1`** (was `1.16.0`).
+  1.16.1 is a test-only patch: a Clarity mail test that failed at random in CI now checks for a
+  `Bcc:` header line instead of the letters `bcc`. Nothing in Clarity's `src/` changes, so an
+  application gets the same code as 1.16.0. Nothing in this repository's code changes, and the
+  constraint stays `^1.0`.
+
+  Clarity's `ReleasePolicy.md` items 4, 8 and 9, done from this side.
+  - **Item 4:** a fresh `create-project` resolved Clarity `v1.16.1` from Packagist, at
+    `b49b744`. On MySQL 8.4.13, `setup` created both tables, and after `migrate`,
+    `mitosis health` passed every check with exit code 0.
+  - **Item 8:** `CrossRepoContracts.md` and `RepoMap.md` are byte-identical between Clarity's
+    `v1.16.0` and `v1.16.1`, so neither mirror changed.
+  - **Item 9:** the "resolves to" line above.
+
 - **The `monad/clarity` version this skeleton resolves to is now `1.16.0`** (was `1.15.0`).
   1.16.0 adds `StripeSubscription::paymentMethodUpdateUrl()`, a Stripe Billing Portal link on
   which a payer changes the card their subscription is charged to. Nothing in this repository's
