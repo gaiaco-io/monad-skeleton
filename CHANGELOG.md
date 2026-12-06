@@ -13,6 +13,21 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
   Workflow-only, so nothing reaches the Packagist dist.
 
 ### Documentation
+- **The `monad/clarity` version this skeleton resolves to is now `1.15.0`** (was `1.14.1`).
+  1.15.0 adds `Checkout\Subscriptions`, which `PaddleSubscription` and `StripeSubscription`
+  both implement, so code typed `Checkout&Subscriptions` accepts either gateway's subscription
+  adapter. Nothing in this repository's code changes, and the constraint stays `^1.0`.
+
+  Clarity's `ReleasePolicy.md` items 4, 8 and 9, done from this side.
+  - **Item 4:** a fresh `create-project` resolved Clarity `v1.15.0` from Packagist, at
+    `09f299e`. The installed dist has `src/Services/Checkout/Subscriptions.php`, and leaves out
+    `resources/` and `CLAUDE.md`. On MySQL 8.4.13, `setup` created both tables, and after
+    `migrate`, `mitosis health` passed every check with exit code 0.
+  - **Item 8:** **`RepoMap.md` was synced.** Clarity's `v1.15.0` copy lists the new
+    `Subscriptions.php`, and this mirror now matches it byte for byte. `CrossRepoContracts.md`
+    is byte-identical to Clarity's `v1.15.0` copy, so it did not change.
+  - **Item 9:** the "resolves to" line above.
+
 - **The `monad/clarity` version this skeleton resolves to is now `1.14.1`** (was `1.14.0`).
   1.14.1 is a patch: `php mitosis setup` skips each table that already exists, so running it
   again changes nothing, and a run that stopped halfway can be finished by running it again.
