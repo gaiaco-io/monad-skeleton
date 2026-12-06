@@ -13,6 +13,20 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
   Workflow-only, so nothing reaches the Packagist dist.
 
 ### Documentation
+- **The `monad/clarity` version this skeleton resolves to is now `1.16.0`** (was `1.15.0`).
+  1.16.0 adds `StripeSubscription::paymentMethodUpdateUrl()`, a Stripe Billing Portal link on
+  which a payer changes the card their subscription is charged to. Nothing in this repository's
+  code changes, and the constraint stays `^1.0`.
+
+  Clarity's `ReleasePolicy.md` items 4, 8 and 9, done from this side.
+  - **Item 4:** a fresh `create-project` resolved Clarity `v1.16.0` from Packagist, at
+    `62f3722`. The installed dist has `paymentMethodUpdateUrl()` in `StripeSubscription.php`,
+    and leaves out `resources/` and `CLAUDE.md`. On MySQL 8.4.13, `setup` created both tables,
+    and after `migrate`, `mitosis health` passed every check with exit code 0.
+  - **Item 8:** `RepoMap.md` and `CrossRepoContracts.md` are byte-identical to Clarity's
+    `v1.16.0` copies, since 1.16.0 adds no file under `src/`, so neither changed.
+  - **Item 9:** the "resolves to" line above.
+
 - **The `monad/clarity` version this skeleton resolves to is now `1.15.0`** (was `1.14.1`).
   1.15.0 adds `Checkout\Subscriptions`, which `PaddleSubscription` and `StripeSubscription`
   both implement, so code typed `Checkout&Subscriptions` accepts either gateway's subscription
