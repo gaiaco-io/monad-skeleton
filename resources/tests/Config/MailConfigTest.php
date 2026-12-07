@@ -10,6 +10,7 @@ use Monad\Clarity\Services\Mail\MailerPool;
 use Monad\Clarity\Services\MailAdapters\Postmark;
 use Monad\Clarity\Services\MailAdapters\Resend;
 use Monad\Clarity\Services\MailAdapters\Smtp;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -30,6 +31,7 @@ final class MailConfigTest extends TestCase
         'POSTMARK_SERVER_TOKEN',
         'RESEND_API_KEY',
         'SMTP_HOST',
+        'SMTP_PORT',
         'SMTP_USERNAME',
         'SMTP_PASSWORD',
         'SMTP_ENCRYPTION',
@@ -131,6 +133,63 @@ final class MailConfigTest extends TestCase
     {
         $_ENV['MAIL_MAILERS'] = 'smtp';
         $_ENV['SMTP_ENCRYPTION'] = 'none';
+
+        self::assertInstanceOf(Smtp::class, self::load());
+    }
+
+    /**
+     * Hosts where unencrypted SMTP never crosses the public internet: this machine, a private
+     * network, a Docker service name, or a suffix no public name can carry.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function localHosts(): iterable
+    {
+        foreach (['127.0.0.1', '127.0.0.53', 'LOCALHOST', 'localhost.', '[::1]', 'mailpit',
+                  'host.docker.internal', 'app.localhost', 'printer.local',
+                  '172.18.0.3', '192.168.1.10', 'fd00::5'] as $host) {
+            yield $host => [$host];
+        }
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function publicHosts(): iterable
+    {
+        foreach (['smtp.example.com', 'smtp.gmail.com.', 'mailpit.example.com',
+                  '8.8.8.8', '2606:4700:4700::1111'] as $host) {
+            yield $host => [$host];
+        }
+    }
+
+    #[DataProvider('localHosts')]
+    public function testUnencryptedSmtpIsAcceptedForALocalRelay(string $host): void
+    {
+        $_ENV['MAIL_MAILERS'] = 'smtp';
+        $_ENV['SMTP_HOST'] = $host;
+        $_ENV['SMTP_ENCRYPTION'] = 'none';
+
+        self::assertInstanceOf(Smtp::class, self::load());
+    }
+
+    /** A development `.env` copied to a server must fail loudly, not send in the clear. */
+    #[DataProvider('publicHosts')]
+    public function testUnencryptedSmtpIsRefusedForAnythingElse(string $host): void
+    {
+        $_ENV['MAIL_MAILERS'] = 'smtp';
+        $_ENV['SMTP_HOST'] = $host;
+        $_ENV['SMTP_ENCRYPTION'] = 'none';
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(sprintf('SMTP_HOST is "%s"', $host));
+
+        self::load();
+    }
+
+    public function testEncryptedSmtpToAPublicHostIsUntouchedByTheGuard(): void
+    {
+        $_ENV['MAIL_MAILERS'] = 'smtp';
+        $_ENV['SMTP_HOST'] = 'smtp.example.com';
+        $_ENV['SMTP_ENCRYPTION'] = 'starttls';
 
         self::assertInstanceOf(Smtp::class, self::load());
     }
