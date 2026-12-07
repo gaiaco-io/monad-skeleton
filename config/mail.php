@@ -93,7 +93,8 @@ return (static function (): Mail {
                 'SMTP_ENCRYPTION is "none", which sends mail unencrypted, so it is only accepted '
                 . 'for a relay on this machine or a private network, such as Mailpit on '
                 . '127.0.0.1. SMTP_HOST is "%s". For a real mail server, set SMTP_ENCRYPTION to '
-                . 'starttls (port 587) or implicit (port 465).',
+                . 'starttls with SMTP_PORT 587 (or implicit with 465), and its SMTP_USERNAME and '
+                . 'SMTP_PASSWORD.',
                 $host
             ));
         }

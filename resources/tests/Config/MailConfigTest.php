@@ -186,6 +186,25 @@ final class MailConfigTest extends TestCase
         self::load();
     }
 
+    /**
+     * The template leaves SMTP_PORT at Mailpit's 1025 and the credentials blank, so the fix the
+     * refusal names must cover all three, or the next deploy hangs on a closed port.
+     */
+    public function testTheRefusalNamesEverySettingARealRelayNeeds(): void
+    {
+        $_ENV['MAIL_MAILERS'] = 'smtp';
+        $_ENV['SMTP_HOST'] = 'smtp.example.com';
+        $_ENV['SMTP_ENCRYPTION'] = 'none';
+
+        try {
+            self::load();
+            self::fail('Unencrypted SMTP to a public host was accepted.');
+        } catch (InvalidArgumentException $e) {
+            self::assertStringContainsString('set SMTP_ENCRYPTION to starttls with SMTP_PORT 587', $e->getMessage());
+            self::assertStringContainsString('SMTP_USERNAME and SMTP_PASSWORD', $e->getMessage());
+        }
+    }
+
     /** A new project's `.env` is this template, so its first send must reach Mailpit. */
     public function testTheEnvTemplatePointsAtMailpitAndPassesTheGuard(): void
     {
