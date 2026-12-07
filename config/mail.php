@@ -31,8 +31,9 @@
  *
  * Before trusting a pool, send one message through each member on its own. A pool exists to
  * reach its later members when the earlier ones fail, so a standby whose credentials and
- * egress have never been exercised is a standby you have no evidence about — and SMTP wants
- * outbound 587 or 465, the one Clarity component needing a port other than 443.
+ * egress have never been exercised is a standby you have no evidence about — and SMTP to a real
+ * relay wants outbound 587 or 465, the one Clarity component needing a port other than 443.
+ * `.env_example` points SMTP at Mailpit on 127.0.0.1:1025 for local development.
  */
 
 declare(strict_types=1);

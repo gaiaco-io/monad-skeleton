@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Config;
 
+use Dotenv\Dotenv;
 use InvalidArgumentException;
 use Monad\Clarity\Services\Mail;
 use Monad\Clarity\Services\Mail\MailerPool;
@@ -183,6 +184,23 @@ final class MailConfigTest extends TestCase
         $this->expectExceptionMessage(sprintf('SMTP_HOST is "%s"', $host));
 
         self::load();
+    }
+
+    /** A new project's `.env` is this template, so its first send must reach Mailpit. */
+    public function testTheEnvTemplatePointsAtMailpitAndPassesTheGuard(): void
+    {
+        $template = Dotenv::parse((string) file_get_contents(__DIR__ . '/../../../.env_example'));
+
+        self::assertSame('127.0.0.1', $template['SMTP_HOST']);
+        self::assertSame('1025', $template['SMTP_PORT']);
+        self::assertSame('none', $template['SMTP_ENCRYPTION']);
+        self::assertSame('', $template['SMTP_USERNAME']);
+
+        foreach (['MAIL_MAILERS', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_ENCRYPTION'] as $key) {
+            $_ENV[$key] = $template[$key];
+        }
+
+        self::assertInstanceOf(Smtp::class, self::load());
     }
 
     public function testEncryptedSmtpToAPublicHostIsUntouchedByTheGuard(): void

@@ -22,7 +22,7 @@ repository's `CHANGELOG.md` is the authoritative record of its own.
 composer create-project monad/skeleton NewApp
 cd NewApp
 npm install            # builds public/assets/css + copies vendored JS — see below
-                       # then edit .env: DB_*, and MAIL_MAILERS / CHECKOUT_GATEWAY if you need them
+                       # then edit .env: DB_*, MAIL_FROM_ADDRESS, and CHECKOUT_GATEWAY if you need it
 php mitosis setup      # creates the sessions/caches tables
 php mitosis migrate    # runs database/migrations/*
 php mitosis serve      # http://127.0.0.1:8000
@@ -193,11 +193,34 @@ Three things worth knowing before you rely on a pool:
   acknowledging, the pool cannot tell that from never having sent it. Put invoices and
   one-time codes through a single mailer.
 - **Send one message through each member on its own first.** A standby whose credentials and
-  egress have never been exercised is a standby you have no evidence about — and SMTP wants
-  outbound 587 or 465, the one Clarity component needing a port other than 443.
+  egress have never been exercised is a standby you have no evidence about — and SMTP to a real
+  relay wants outbound 587 or 465, the one Clarity component needing a port other than 443.
 
 Check `$sent->failedOver()` and log `$sent->attempts` if you pool: Clarity keeps no delivery
 table, so that return value is the only record a mailer is failing.
+
+### Testing mail locally
+
+A new project sends mail to [Mailpit](https://mailpit.axllent.org), a small inbox that runs on
+your machine, so you can see every message your application sends with nothing to sign up
+for. Start it once:
+
+```bash
+brew install mailpit && brew services start mailpit                       # macOS
+docker run -d --name mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit     # anywhere with Docker
+```
+
+Other platforms are covered in [Mailpit's install guide](https://mailpit.axllent.org/docs/install/).
+
+Then set `MAIL_FROM_ADDRESS` in `.env` — any address will do, since Mailpit accepts anything,
+but a blank sender is refused before anything is sent. Send mail as normal and read it at
+<http://localhost:8025>. If Mailpit is not running, `send()` fails with
+`Could not connect to 127.0.0.1:1025: Connection refused`.
+
+`.env` reaches Mailpit with `SMTP_PORT=1025` and `SMTP_ENCRYPTION=none`. **Before you deploy**,
+name a real provider in `MAIL_MAILERS`, or point `SMTP_HOST` at a real relay with
+`SMTP_ENCRYPTION=starttls`. `none` sends mail unencrypted, so `config/mail.php` refuses it for
+any host that is not on your machine or a private network.
 
 ## Taking payments
 

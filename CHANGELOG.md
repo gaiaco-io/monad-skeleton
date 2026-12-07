@@ -7,10 +7,25 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
 ## [Unreleased]
 
 ### Changed
+- **New projects send mail to a local [Mailpit](https://mailpit.axllent.org) inbox.**
+  `.env_example` now sets `SMTP_PORT=1025` and `SMTP_ENCRYPTION=none` (was `587` and
+  `starttls`), so mail can be tested locally with nothing to sign up for. Before, a new project's
+  first `send()` failed unless something was listening on 587 with TLS. The README's new
+  "Testing mail locally" section shows how to start Mailpit and where to read the mail. The
+  fallbacks in `config/mail.php` stay `587` and `starttls`. Existing applications are unaffected,
+  because they own their `.env` and `config/mail.php`.
 - **CI now tests PHP 8.4 and 8.5 as well as 8.2 and 8.3.** The supported floor is unchanged at
   `>=8.2`. This only adds coverage of the versions the skeleton is now developed and deployed
   on, and matches `monad/clarity`, whose CI gained the same two versions alongside 1.9.0.
   Workflow-only, so nothing reaches the Packagist dist.
+
+### Security
+- **`config/mail.php` refuses `SMTP_ENCRYPTION=none` unless `SMTP_HOST` is local.** Local
+  means a loopback or private IP, a name with no dot (such as a Docker service called
+  `mailpit`), or a name under `.localhost`, `.internal` or `.local`. Anything else raises an
+  `InvalidArgumentException` naming the host and the fix. Now that the template's default is
+  `none`, a development `.env` copied to a server would otherwise send mail, and any SMTP
+  credentials, in the clear.
 
 ### Documentation
 - **The `monad/clarity` version this skeleton resolves to is now `1.16.1`** (was `1.16.0`).
