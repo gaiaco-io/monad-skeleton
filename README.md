@@ -206,9 +206,15 @@ your machine, so you can see every message your application sends with nothing t
 for. Start it once:
 
 ```bash
-brew install mailpit && brew services start mailpit                       # macOS
-docker run -d --name mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit     # anywhere with Docker
+# macOS
+brew install mailpit && brew services start mailpit
+
+# anywhere with Docker
+docker run -d --name mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit
 ```
+
+The Docker line publishes Mailpit on this machine only, so password-reset links and other
+captured mail are not readable by anyone else on your network.
 
 Other platforms are covered in [Mailpit's install guide](https://mailpit.axllent.org/docs/install/).
 

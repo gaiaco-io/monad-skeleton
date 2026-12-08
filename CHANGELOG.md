@@ -21,11 +21,19 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
 
 ### Security
 - **`config/mail.php` refuses `SMTP_ENCRYPTION=none` unless `SMTP_HOST` is local.** Local
-  means a loopback or private IP, a name with no dot (such as a Docker service called
-  `mailpit`), or a name under `.localhost`, `.internal` or `.local`. Anything else raises an
-  `InvalidArgumentException` naming the host and the fix. Now that the template's default is
-  `none`, a development `.env` copied to a server would otherwise send mail, and any SMTP
-  credentials, in the clear.
+  means:
+  - an IPv4 address outside the global range (loopback, private, link-local);
+  - an IPv6 address that is loopback, unique-local or link-local, with an IPv4-mapped address
+    judged as its IPv4 address;
+  - a name with no dot that starts with a letter, such as a Docker service called `mailpit`;
+  - a name under `.localhost`, `.internal`, `.local` or `.home.arpa`.
+
+  Anything else raises an `InvalidArgumentException` naming the host, the settings a real relay
+  needs, and the private-IP route for an internal relay. That includes spellings that look local
+  but reach a public address, such as `16843009`, `[::ffff:1.1.1.1]` and 6to4 or NAT64
+  addresses. Now that the template's default is `none`, a development `.env` copied to a server
+  would otherwise send mail, and any SMTP credentials, in the clear. The host is judged as
+  written, not resolved, so a dotless name completed by a DNS search domain is not caught.
 
 ### Documentation
 - **The `monad/clarity` version this skeleton resolves to is now `1.16.1`** (was `1.16.0`).

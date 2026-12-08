@@ -147,17 +147,26 @@ final class MailConfigTest extends TestCase
     public static function localHosts(): iterable
     {
         foreach (['127.0.0.1', '127.0.0.53', 'LOCALHOST', 'localhost.', '[::1]', 'mailpit',
-                  'host.docker.internal', 'app.localhost', 'printer.local',
-                  '172.18.0.3', '192.168.1.10', 'fd00::5'] as $host) {
+                  'host.docker.internal', 'app.localhost', 'printer.local', 'nas.home.arpa',
+                  'mail_pit', '172.18.0.3', '192.168.1.10', 'fd00::5', 'fe80::1',
+                  '[::ffff:127.0.0.1]'] as $host) {
             yield $host => [$host];
         }
     }
 
-    /** @return iterable<string, array{string}> */
+    /**
+     * Includes spellings that look local but reach the public internet: an integer or hex name
+     * resolves to a public IPv4 address, an IPv4-mapped IPv6 address is its IPv4 address, and
+     * 6to4 and NAT64 addresses are routed onward to one.
+     *
+     * @return iterable<string, array{string}>
+     */
     public static function publicHosts(): iterable
     {
         foreach (['smtp.example.com', 'smtp.gmail.com.', 'mailpit.example.com',
-                  '8.8.8.8', '2606:4700:4700::1111'] as $host) {
+                  'localhost.example.com', '8.8.8.8', '2606:4700:4700::1111',
+                  '16843009', '0x1010101', '[::ffff:1.1.1.1]', '::8.8.8.8',
+                  '[2002:808:808::1]', '64:ff9b::8.8.8.8'] as $host) {
             yield $host => [$host];
         }
     }
@@ -203,6 +212,38 @@ final class MailConfigTest extends TestCase
             self::assertStringContainsString('set SMTP_ENCRYPTION to starttls with SMTP_PORT 587', $e->getMessage());
             self::assertStringContainsString('SMTP_USERNAME and SMTP_PASSWORD', $e->getMessage());
         }
+    }
+
+    /** A relay with a dotted internal name is refused, so the message offers the way through. */
+    public function testTheRefusalOffersThePrivateAddressForAnInternalRelay(): void
+    {
+        $_ENV['MAIL_MAILERS'] = 'smtp';
+        $_ENV['SMTP_HOST'] = 'relay.corp.example.com';
+        $_ENV['SMTP_ENCRYPTION'] = 'none';
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('If the relay is on a private network, use its private IP address');
+
+        self::load();
+    }
+
+    /**
+     * The template must turn encryption *off*, not merely build an Smtp: the same template
+     * aimed at a public host has to be refused, which only happens if `none` resolved to None.
+     */
+    public function testTheEnvTemplateTurnsEncryptionOffSoTheGuardCoversIt(): void
+    {
+        $template = Dotenv::parse((string) file_get_contents(__DIR__ . '/../../../.env_example'));
+
+        foreach (['MAIL_MAILERS', 'SMTP_PORT', 'SMTP_ENCRYPTION'] as $key) {
+            $_ENV[$key] = $template[$key];
+        }
+        $_ENV['SMTP_HOST'] = 'smtp.example.com';
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('SMTP_HOST is "smtp.example.com"');
+
+        self::load();
     }
 
     /** A new project's `.env` is this template, so its first send must reach Mailpit. */

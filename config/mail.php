@@ -62,17 +62,36 @@ return (static function (): Mail {
 
     $httpClient = new HttpClient();
 
-    // Local means unencrypted SMTP never crosses the public internet: a non-global IP
-    // (loopback, private ranges), a dotless name such as a Docker service, or a suffix no
-    // public name can carry. Case, a trailing dot and IPv6 brackets do not change the answer.
+    // Whether SMTP_HOST, as written, names this machine or a private network. Local is:
+    //   - an IPv4 address outside the global range (loopback, private, link-local), or
+    //     an IPv6 address that is loopback, unique-local or link-local. An IPv4-mapped
+    //     IPv6 address is judged as the IPv4 address it is;
+    //   - a dotless name that starts with a letter, such as a Docker service called
+    //     `mailpit` (an integer like 16843009 is an IPv4 address in disguise);
+    //   - a name under a suffix no public name can carry.
+    // The name is judged as written, not resolved: a dotless name that a DNS search domain
+    // completes to a public host is not caught. Case, a trailing dot and IPv6 brackets do
+    // not change the answer.
     $isLocalRelay = static function (string $host): bool {
         $host = rtrim(strtolower(trim($host, '[] ')), '.');
+        $address = @inet_pton($host);
 
-        if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
-            return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === false;
+        if ($address !== false) {
+            if (str_starts_with($address, str_repeat("\0", 10) . "\xff\xff")) {
+                $address = substr($address, 12);
+            }
+
+            if (strlen($address) === 4) {
+                return filter_var(inet_ntop($address), FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === false;
+            }
+
+            return $address === inet_pton('::1')
+                || (ord($address[0]) & 0xfe) === 0xfc                          // fc00::/7
+                || ($address[0] === "\xfe" && (ord($address[1]) & 0xc0) === 0x80); // fe80::/10
         }
 
-        return !str_contains($host, '.') || preg_match('/\.(localhost|internal|local)$/', $host) === 1;
+        return preg_match('/^[a-z][a-z0-9_-]*$/', $host) === 1
+            || preg_match('/\.(localhost|internal|local|home\.arpa)$/', $host) === 1;
     };
 
     $smtp = static function () use ($env, $isLocalRelay): Smtp {
@@ -94,7 +113,8 @@ return (static function (): Mail {
                 . 'for a relay on this machine or a private network, such as Mailpit on '
                 . '127.0.0.1. SMTP_HOST is "%s". For a real mail server, set SMTP_ENCRYPTION to '
                 . 'starttls with SMTP_PORT 587 (or implicit with 465), and its SMTP_USERNAME and '
-                . 'SMTP_PASSWORD.',
+                . 'SMTP_PASSWORD. If the relay is on a private network, use its private IP '
+                . 'address as SMTP_HOST instead.',
                 $host
             ));
         }
