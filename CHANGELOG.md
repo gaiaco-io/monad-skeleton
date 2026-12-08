@@ -6,6 +6,19 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-09
+
+`.env` values now reach the code that reads them. `config/bootstrap.php` loads `.env` with
+`createImmutable()`, which never calls `putenv()`, so every bare `getenv()` read in this
+repository saw nothing that was set only in `.env`. The worst case was `APP_SECRET`: CSRF tokens
+and session cookies were signed with an empty key. Application code now reads through the new
+`App\Services\Env`, and `App\Services\AppSecret` refuses to run with a missing or blank secret.
+
+This is a minor rather than a patch for two reasons. It adds two classes, and a project with no
+usable `APP_SECRET` now fails every web request instead of issuing forgeable tokens. A project
+created from an earlier release does not receive these changes through Composer. Its code is its
+own, so the fixes below are applied to it by hand.
+
 ### Fixed
 - **`.env_example` no longer points `SEO_DEFAULT_IMAGE` at an image the skeleton doesn't ship.**
   It set `/assets/img/og-default.png`, but `public/assets/img/` has never held that file. Until
