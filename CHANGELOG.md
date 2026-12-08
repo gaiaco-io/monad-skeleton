@@ -65,6 +65,27 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
   Workflow-only, so nothing reaches the Packagist dist.
 
 ### Documentation
+- **The `monad/clarity` version this skeleton resolves to is now `1.16.2`** (was `1.16.1`).
+  1.16.2 fixes `MetaTag`'s `SEO_*` defaults: it read them with `getenv()` alone, so values in
+  this skeleton's `.env`, which `config/bootstrap.php` loads with `createImmutable()`, never
+  reached it. It now reads `$_ENV`, then `$_SERVER`, then `getenv()`. The `.env_example`
+  comment above the `SEO_*` keys now says so. The constraint stays `^1.0`.
+
+  An application that set `SEO_*` values in `.env` will start sending them in its meta tags.
+  Check `SEO_DEFAULT_IMAGE` in particular: until the fix above, `.env_example` set it to an
+  image the skeleton never shipped.
+
+  Clarity's `ReleasePolicy.md` items 4, 8 and 9, done from this side.
+  - **Item 4:** a fresh `create-project` (skeleton `v1.2.0`) resolved Clarity `v1.16.2` from
+    Packagist, at `4bfea03`. On SQLite, `setup` created both tables, and after `migrate`,
+    `mitosis health` passed every check with exit code 0. MySQL was not used this time: no
+    credentials for the local MySQL 8.4.13 server were available. With `SEO_LOCALE` and
+    `SEO_DEFAULT_DESCRIPTION` set in that project's `.env`, `getenv()` returned `false` and
+    `MetaTag::render()` still emitted both.
+  - **Item 8:** `CrossRepoContracts.md` and `RepoMap.md` are byte-identical between Clarity's
+    `v1.16.1` and `v1.16.2` and this repository, so neither mirror changed.
+  - **Item 9:** the "resolves to" line above.
+
 - **The `monad/clarity` version this skeleton resolves to is now `1.16.1`** (was `1.16.0`).
   1.16.1 is a test-only patch: a Clarity mail test that failed at random in CI now checks for a
   `Bcc:` header line instead of the letters `bcc`. Nothing in Clarity's `src/` changes, so an
