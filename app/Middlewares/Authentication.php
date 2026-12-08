@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Middlewares;
 
+use App\Services\AppSecret;
 use Monad\Clarity\Middlewares\Authentication as BaseAuthentication;
 use Monad\Clarity\Services\DB;
 
@@ -41,7 +42,7 @@ final class Authentication extends BaseAuthentication
 
                 return $row === false ? null : self::toResolverShape($row);
             },
-            hmacSecret: (string) getenv('APP_SECRET'),
+            hmacSecret: AppSecret::value(),
             loginRateLimiter: new RateLimiter(maxAttempts: 5, windowSeconds: 300),
         );
     }

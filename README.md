@@ -30,9 +30,10 @@ php mitosis serve      # http://127.0.0.1:8000
 
 `create-project` writes `.env` for you, from `.env_example` and with a freshly generated
 `APP_SECRET` (`scripts/setup-env.php`, Composer's `post-create-project-cmd`). The secret is
-generated rather than left blank because a blank one does not fail: `App\Middlewares\Csrf`
-passes it to Clarity's `HMAC::sign()`, which signs happily with an empty key, so the
-application would boot and issue CSRF and session tokens that anyone can forge. Every other
+generated rather than left blank because `App\Middlewares\Csrf` and
+`App\Middlewares\Authentication` refuse to start without one: `App\Services\AppSecret` throws
+when `APP_SECRET` is missing or blank, since Clarity's `HMAC::sign()` would otherwise sign
+happily with an empty key and issue CSRF and session tokens that anyone can forge. Every other
 key arrives present and empty, documented in place.
 
 It never overwrites an existing `.env`, and never fails the installation — if it cannot write
