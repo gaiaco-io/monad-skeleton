@@ -6,6 +6,19 @@
  */
 $project_root = dirname(__DIR__);
 
+// Same helper as the other config/*.php files. config/bootstrap.php loads .env with
+// Dotenv::createImmutable(), which fills $_ENV/$_SERVER but never calls putenv(), so a bare
+// getenv() would ignore any *_DIR set in .env.
+$env = static function (string $key, mixed $default = null): mixed {
+    $value = $_ENV[$key] ?? $_SERVER[$key] ?? getenv($key);
+
+    if ($value === false || $value === null || $value === '') {
+        return $default;
+    }
+
+    return is_string($value) ? trim($value) : $value;
+};
+
 $resolvePath = function ($path) use ($project_root) {
     if (empty($path)) {
         return null;
@@ -26,14 +39,16 @@ $resolvePath = function ($path) use ($project_root) {
 };
 
 $PATH = [
-    'css' => $resolvePath(getenv('CSS_DIR') ?: 'public/assets/css/'),
-    'js' => $resolvePath(getenv('JS_DIR') ?: 'public/assets/js/'),
-    'img' => $resolvePath(getenv('IMG_DIR') ?: 'public/assets/img/'),
-    'view' => $resolvePath(getenv('VIEW_DIR') ?: 'app/views/'),
-    'cache' => $resolvePath(getenv('CACHE_DIR') ?: 'storage/cache/'),
-    'upload' => $resolvePath(getenv('UPLOAD_DIR') ?: 'storage/userfiles/'),
-    'error_log' => $resolvePath(getenv('ERROR_LOG_DIR') ?: 'storage/logs/error/'),
-    'event_log' => $resolvePath(getenv('EVENT_LOG_DIR') ?: 'storage/logs/event/')
+    'css' => $resolvePath($env('CSS_DIR', 'public/assets/css/')),
+    'js' => $resolvePath($env('JS_DIR', 'public/assets/js/')),
+    'img' => $resolvePath($env('IMG_DIR', 'public/assets/img/')),
+    'view' => $resolvePath($env('VIEW_DIR', 'app/views/')),
+    'cache' => $resolvePath($env('CACHE_DIR', 'storage/cache/')),
+    'upload' => $resolvePath($env('UPLOAD_DIR', 'storage/userfiles/')),
+    'error_log' => $resolvePath($env('ERROR_LOG_DIR', 'storage/logs/error/')),
+    'event_log' => $resolvePath($env('EVENT_LOG_DIR', 'storage/logs/event/'))
 ];
 
-define('PATH', $PATH);
+if (!defined('PATH')) {
+    define('PATH', $PATH);
+}

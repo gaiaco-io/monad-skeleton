@@ -25,6 +25,28 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
   empty key, so they stop validating once a real secret is in use, and users have to sign in
   again.
 
+- **The rest of the `.env` keys read with a bare `getenv()` now take effect too.** The same
+  `createImmutable()` gap meant these were silently ignored when set only in `.env`:
+  - `CORS_ALLOWED_ORIGINS` (`App\Middlewares\CORS`): the allowlist was never applied, so CORS
+    stayed allow-all (`*`). **An app that set an allowlist in `.env` will now block origins
+    that are not on it.** That is what the setting always promised, but check the list before
+    deploying.
+  - `ENV_MODE` and `DB_DRIVER` (`App\Services\AppStatus`): the home page's status checks always
+    reported "Production" and "mysql". `.env_example` ships `ENV_MODE=development`, so a fresh
+    install showed the wrong mode.
+  - `DOCS_URL` (`app/views/Layouts/main.php`): the layout always linked to the default
+    documentation URL.
+  - `CSS_DIR`, `JS_DIR`, `IMG_DIR`, `VIEW_DIR`, `CACHE_DIR`, `UPLOAD_DIR`, `ERROR_LOG_DIR` and
+    `EVENT_LOG_DIR` (`config/dir.php`): the hard-coded defaults were always used. The values in
+    `.env_example` match those defaults, so only an app that changed them in `.env` is affected.
+
+  Application code now reads these through the new `App\Services\Env::get()`, which follows the
+  same rules as the `$env` helper in `config/*.php` (`$_ENV`, then `$_SERVER`, then `getenv()`;
+  unset or empty means the default; values are trimmed). `App\Services\AppSecret` uses it too.
+  `config/dir.php` gets its own copy of that helper, like the other config files, and now
+  defines `PATH` only if it is not already defined, the same guard `config/bootstrap.php` uses
+  for `APP`.
+
 ### Changed
 - **CI now tests PHP 8.4 and 8.5 as well as 8.2 and 8.3.** The supported floor is unchanged at
   `>=8.2`. This only adds coverage of the versions the skeleton is now developed and deployed

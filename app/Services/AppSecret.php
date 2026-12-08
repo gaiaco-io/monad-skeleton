@@ -10,10 +10,10 @@ use RuntimeException;
  * The application's HMAC key (APP_SECRET), as handed to Clarity's Csrf and Authentication
  * engines for signing CSRF tokens and session cookies.
  *
- * Read in the same order as config/bootstrap.php's $env helper — $_ENV, then $_SERVER, then
- * getenv() — because bootstrap loads .env with Dotenv::createImmutable(), which populates
- * the first two but never calls putenv(). A bare getenv('APP_SECRET') therefore sees nothing
- * when the secret lives only in .env.
+ * Read through Env::get() — $_ENV, then $_SERVER, then getenv() — because bootstrap loads
+ * .env with Dotenv::createImmutable(), which populates the first two but never calls
+ * putenv(). A bare getenv('APP_SECRET') therefore sees nothing when the secret lives only
+ * in .env.
  *
  * A missing or blank secret throws rather than returning '': Clarity's HMAC::sign() accepts
  * an empty key without complaint, so carrying on would issue tokens anyone can forge — a
@@ -27,8 +27,7 @@ final class AppSecret
 
     public static function value(): string
     {
-        $value = $_ENV[self::KEY] ?? $_SERVER[self::KEY] ?? getenv(self::KEY);
-        $value = is_string($value) ? trim($value) : '';
+        $value = Env::get(self::KEY, '');
 
         if ($value === '') {
             throw new RuntimeException(

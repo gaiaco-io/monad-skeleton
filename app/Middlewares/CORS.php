@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Middlewares;
 
+use App\Services\Env;
 use Monad\Clarity\Middlewares\CORS as BaseCORS;
 
 /**
@@ -18,7 +19,7 @@ final class CORS extends BaseCORS
 {
     public function __construct()
     {
-        $origins = (string) getenv('CORS_ALLOWED_ORIGINS');
+        $origins = Env::get('CORS_ALLOWED_ORIGINS', '');
 
         parent::__construct(
             allowedOrigins: $origins !== '' ? array_map('trim', explode(',', $origins)) : ['*'],
