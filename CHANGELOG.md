@@ -7,6 +7,17 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
 ## [Unreleased]
 
 ### Fixed
+- **`.env_example` no longer points `SEO_DEFAULT_IMAGE` at an image the skeleton doesn't ship.**
+  It set `/assets/img/og-default.png`, but `public/assets/img/` has never held that file. Until
+  now this did nothing, because `MetaTag` never saw `.env` values. From Clarity 1.16.2, which
+  reads them, every page without its own image would have sent a social-preview link that
+  returns 404. The default is now empty, so no `og:image` tag is sent until the application
+  sets its own. A new `EnvExampleTest` checks that any image path the template ships names a
+  file under `public/`.
+
+  Existing projects copied the old line into their `.env`. Add the image or empty the value
+  there.
+
 - **`APP_SECRET` from `.env` now reaches the CSRF and Authentication middlewares.** Both read
   it with `getenv('APP_SECRET')`, but `config/bootstrap.php` loads `.env` with
   `Dotenv::createImmutable()`, which fills `$_ENV`/`$_SERVER` and never calls `putenv()`. So
