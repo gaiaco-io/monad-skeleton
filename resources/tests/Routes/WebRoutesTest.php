@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Routes;
 
 use App\Middlewares\Csrf;
+use App\Tests\Support\IsolatesEnv;
 use Monad\Clarity\Services\DB;
 use Monad\Clarity\Services\Migration;
 use Monad\Clarity\Services\Request;
@@ -24,6 +25,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class WebRoutesTest extends TestCase
 {
+    use IsolatesEnv;
+
     private const HOST = '127.0.0.1:8000';
 
     #[Before]
@@ -64,6 +67,15 @@ final class WebRoutesTest extends TestCase
 
         self::assertSame(200, $response->status());
         self::assertStringContainsString('Welcome to Monad', $response->content());
+    }
+
+    public function testLayoutLinksToTheDocsUrlFromDotenv(): void
+    {
+        $this->setDotenvVar('DOCS_URL', 'https://docs.example.test/guide');
+
+        $response = $this->dispatch('GET', '/');
+
+        self::assertStringContainsString('href="https://docs.example.test/guide"', $response->content());
     }
 
     public function testUsersIndexListsCreatedUsers(): void
