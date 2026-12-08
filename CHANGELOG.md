@@ -6,6 +6,25 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
 
 ## [Unreleased]
 
+### Fixed
+- **`APP_SECRET` from `.env` now reaches the CSRF and Authentication middlewares.** Both read
+  it with `getenv('APP_SECRET')`, but `config/bootstrap.php` loads `.env` with
+  `Dotenv::createImmutable()`, which fills `$_ENV`/`$_SERVER` and never calls `putenv()`. So
+  when the secret lived only in `.env` (the normal setup, written by `scripts/setup-env.php`),
+  `getenv()` returned `false`, the cast made it `''`, and every CSRF token and session cookie
+  was signed with an empty HMAC key. The test suite hid this because its bootstrap sets the
+  secret with `putenv()`.
+
+  The new `App\Services\AppSecret::value()` reads `$_ENV`, then `$_SERVER`, then `getenv()`,
+  the same order as `config/bootstrap.php`'s `$env` helper. It **throws a `RuntimeException`
+  when the secret is missing or blank** instead of letting the middlewares sign with `''`.
+  An application that was running with no usable `APP_SECRET` now fails every web request
+  (`public/index.php` builds a `Csrf` to share its token with views), rather than quietly
+  issuing forgeable tokens. CLI commands do not construct either middleware and are unaffected. Set
+  `APP_SECRET` in `.env` to fix it. Existing sessions and CSRF tokens were signed with the
+  empty key, so they stop validating once a real secret is in use, and users have to sign in
+  again.
+
 ### Changed
 - **CI now tests PHP 8.4 and 8.5 as well as 8.2 and 8.3.** The supported floor is unchanged at
   `>=8.2`. This only adds coverage of the versions the skeleton is now developed and deployed
