@@ -6,6 +6,17 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
 
 ## [Unreleased]
 
+### Documentation
+- **README explains how an existing app upgrades.** A new "Upgrading an existing app" section
+  separates the two halves. Clarity updates with `composer update monad/clarity`, plus
+  `migrate` and any re-runnable `*:install`. The skeleton's own files were copied once and are
+  never changed by Composer, so a skeleton release is copied over by hand, file by file, when
+  wanted.
+- **Every release entry now ends with "Upgrading an existing app"**, listing each changed file
+  an app owns as recommended or optional, with the `git diff` that shows it (Clarity's
+  `ReleasePolicy.md`, "Skeleton releases"). The 1.4.0 entry below gains its section after the
+  tag, the same way Clarity amends a released document in place.
+
 ## [1.4.0] - 2026-12-10
 
 New projects test their mail locally. `.env_example` now delivers to
@@ -58,6 +69,25 @@ through Composer.
   - **Item 8:** `CrossRepoContracts.md` and `RepoMap.md` are byte-identical between Clarity's
     `v1.16.3` and this repository, so neither mirror changed.
   - **Item 9:** the "resolves to" line above, and README's Status line.
+
+### Upgrading an existing app
+Clarity 1.16.3 arrives with `composer update monad/clarity`, with no change of your own. The
+skeleton's files are yours, so copy what you want from this list:
+
+- **`config/mail.php`: recommended.** Its new check refuses `SMTP_ENCRYPTION=none` unless
+  `SMTP_HOST` is local, so a development `.env` copied to a server fails when mail is configured
+  instead of sending mail and SMTP credentials in the clear. Copy the `$isLocalRelay` closure and
+  the check inside `$smtp`. Before deploying, confirm production sets `SMTP_ENCRYPTION` to
+  `starttls` or `implicit`, or points `SMTP_HOST` at a local or private relay; otherwise the
+  check refuses to build the mailer, which is the check working.
+  `git diff v1.3.0 v1.4.0 -- config/mail.php`
+- **`resources/tests/Config/MailConfigTest.php`: recommended, with `config/mail.php`.** 1.4.0
+  adds tests of the check above: the hosts it must accept, the ones it must refuse, and what the
+  refusal says.
+  `git diff v1.3.0 v1.4.0 -- resources/tests/Config/MailConfigTest.php`
+- **`.env_example`: optional, development only.** Mailpit defaults (`SMTP_PORT=1025`,
+  `SMTP_ENCRYPTION=none`). Never copy these into a production `.env`.
+  `git diff v1.3.0 v1.4.0 -- .env_example`
 
 ## [1.3.0] - 2026-12-09
 

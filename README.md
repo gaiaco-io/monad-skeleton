@@ -54,6 +54,41 @@ the file it says so and tells you to `cp .env_example .env` yourself.
 Re-run `npm run build:css` (or `npm run watch:css` while developing) whenever you add
 Tailwind classes the previous build never saw.
 
+## Upgrading an existing app
+
+A Monad app is two things, and they upgrade differently.
+
+**Clarity, the library in `vendor/`, updates through Composer.** Nearly every fix and feature
+reaches your app this way:
+
+```bash
+composer update monad/clarity   # stays within ^1.0, so no breaking change
+php mitosis migrate
+php mitosis health
+```
+
+If you use Checkout or the Scheduler, run `php mitosis checkout:install` or
+`php mitosis schedule:install` again as well. Both are safe to re-run, and that is how a
+release that adds a table reaches you. Commit the updated `composer.lock`, then deploy with
+`composer install --no-dev`.
+
+**Everything else is yours.** `create-project` copied this skeleton once. Composer never touches
+`app/`, `config/`, `public/`, `.env` or `mitosis` again, so a newer skeleton release changes
+nothing in your app. That is deliberate: you have edited these files, and nothing should rewrite
+them under you. Anything an existing app must have, security above all, ships in Clarity, so the
+command above delivers it. Skeleton 1.4.0's SMTP check came before that rule, and its upgrade
+notes say how to copy it.
+
+A skeleton release changes how *new* projects start. Each entry in [`CHANGELOG.md`](CHANGELOG.md)
+ends with **Upgrading an existing app**, which lists every file the release changed, marks it
+recommended or optional, and says why. To see one file's change, compare the two tags on
+GitHub (`https://github.com/gaiaco-io/monad-skeleton/compare/v1.3.0...v1.4.0`) or in a clone
+of this repository, then make the same edit to your copy:
+
+```bash
+git diff v1.3.0 v1.4.0 -- config/mail.php
+```
+
 ## Project layout
 
 ```
