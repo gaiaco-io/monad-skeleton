@@ -6,6 +6,13 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
 
 ## [Unreleased]
 
+### Documentation
+- **1.4.0's upgrade notes now say which of `MailConfigTest`'s new tests need `.env_example`.**
+  The notes recommended the test file with `config/mail.php` and marked `.env_example` optional.
+  But two of the new tests assert `.env_example`'s Mailpit defaults, so an app that took the file
+  without the template failed both. That came to light upgrading four existing apps. The notes
+  now name the two tests and the import they need, to be left out unless `.env_example` comes too.
+
 ## [1.4.1] - 2026-12-10
 
 How an existing app upgrades, written down. The README says what Composer updates and what it
@@ -113,7 +120,11 @@ skeleton's files are yours, so copy what you want from this list:
   `git diff v1.3.0 v1.4.0 -- config/mail.php`
 - **`resources/tests/Config/MailConfigTest.php`: recommended, with `config/mail.php`.** 1.4.0
   adds tests of the check above: the hosts it must accept, the ones it must refuse, and what the
-  refusal says.
+  refusal says. Two of the new tests read `.env_example` instead:
+  `testTheEnvTemplateTurnsEncryptionOffSoTheGuardCoversIt` and
+  `testTheEnvTemplatePointsAtMailpitAndPassesTheGuard`. They pass only with the Mailpit defaults
+  below, so leave them out, along with the `use Dotenv\Dotenv;` import they alone need, unless
+  you take `.env_example` too.
   `git diff v1.3.0 v1.4.0 -- resources/tests/Config/MailConfigTest.php`
 - **`.env_example`: optional, development only.** Mailpit defaults (`SMTP_PORT=1025`,
   `SMTP_ENCRYPTION=none`). Never copy these into a production `.env`.
