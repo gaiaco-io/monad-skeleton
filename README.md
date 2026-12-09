@@ -62,7 +62,7 @@ A Monad app is two things, and they upgrade differently.
 reaches your app this way:
 
 ```bash
-composer update monad/clarity   # stays within ^1.0, so no breaking change
+composer update monad/clarity   # stays within ^1.0
 php mitosis migrate
 php mitosis health
 ```
@@ -79,9 +79,10 @@ them under you. Anything an existing app must have, security above all, ships in
 command above delivers it. Skeleton 1.4.0's SMTP check came before that rule, and its upgrade
 notes say how to copy it.
 
-A skeleton release changes how *new* projects start. Each entry in [`CHANGELOG.md`](CHANGELOG.md)
-ends with **Upgrading an existing app**, which lists every file the release changed, marks it
-recommended or optional, and says why. To see one file's change, compare the two tags on
+A skeleton release changes how *new* projects start. From 1.4.0 on, each entry in
+[`CHANGELOG.md`](CHANGELOG.md) ends with **Upgrading an existing app**, which lists every file
+the release changed, marks it recommended or optional, and says why. An earlier release has no
+such list, so compare its tags directly. To see one file's change, compare the two tags on
 GitHub (`https://github.com/gaiaco-io/monad-skeleton/compare/v1.3.0...v1.4.0`) or in a clone
 of this repository, then make the same edit to your copy:
 

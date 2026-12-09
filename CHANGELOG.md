@@ -12,7 +12,7 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
   `migrate` and any re-runnable `*:install`. The skeleton's own files were copied once and are
   never changed by Composer, so a skeleton release is copied over by hand, file by file, when
   wanted.
-- **Every release entry now ends with "Upgrading an existing app"**, listing each changed file
+- **Every release entry from 1.4.0 on ends with "Upgrading an existing app"**, listing each changed file
   an app owns as recommended or optional, with the `git diff` that shows it (Clarity's
   `ReleasePolicy.md`, "Skeleton releases"). The 1.4.0 entry below gains its section after the
   tag, the same way Clarity amends a released document in place.
