@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Middlewares;
 
+use App\Services\AppSecret;
 use Monad\Clarity\Middlewares\Csrf as BaseCsrf;
 
 /**
@@ -19,7 +20,7 @@ final class Csrf extends BaseCsrf
     public function __construct()
     {
         parent::__construct(
-            hmacSecret: (string) getenv('APP_SECRET'),
+            hmacSecret: AppSecret::value(),
             excludedPaths: [],
         );
     }

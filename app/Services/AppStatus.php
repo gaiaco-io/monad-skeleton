@@ -44,7 +44,7 @@ final class AppStatus
      */
     private static function environmentCheck(): array
     {
-        $mode = (string) (getenv('ENV_MODE') ?: 'production');
+        $mode = Env::get('ENV_MODE', 'production');
 
         return ['label' => 'Environment', 'ok' => true, 'detail' => ucfirst($mode)];
     }
@@ -54,7 +54,7 @@ final class AppStatus
      */
     private static function databaseCheck(): array
     {
-        $driver = (string) (getenv('DB_DRIVER') ?: 'mysql');
+        $driver = Env::get('DB_DRIVER', 'mysql');
 
         try {
             DB::connect()->query('SELECT 1');

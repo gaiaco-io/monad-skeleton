@@ -6,6 +6,71 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-09
+
+`.env` values now reach the code that reads them. `config/bootstrap.php` loads `.env` with
+`createImmutable()`, which never calls `putenv()`, so every bare `getenv()` read in this
+repository saw nothing that was set only in `.env`. The worst case was `APP_SECRET`: CSRF tokens
+and session cookies were signed with an empty key. Application code now reads through the new
+`App\Services\Env`, and `App\Services\AppSecret` refuses to run with a missing or blank secret.
+
+This is a minor rather than a patch for two reasons. It adds two classes, and a project with no
+usable `APP_SECRET` now fails every web request instead of issuing forgeable tokens. A project
+created from an earlier release does not receive these changes through Composer. Its code is its
+own, so the fixes below are applied to it by hand.
+
+### Fixed
+- **`.env_example` no longer points `SEO_DEFAULT_IMAGE` at an image the skeleton doesn't ship.**
+  It set `/assets/img/og-default.png`, but `public/assets/img/` has never held that file. Until
+  now this did nothing, because `MetaTag` never saw `.env` values. From Clarity 1.16.2, which
+  reads them, every page without its own image would have sent a social-preview link that
+  returns 404. The default is now empty, so no `og:image` tag is sent until the application
+  sets its own. A new `EnvExampleTest` checks that any image path the template ships names a
+  file under `public/`.
+
+  Existing projects copied the old line into their `.env`. Add the image or empty the value
+  there.
+
+- **`APP_SECRET` from `.env` now reaches the CSRF and Authentication middlewares.** Both read
+  it with `getenv('APP_SECRET')`, but `config/bootstrap.php` loads `.env` with
+  `Dotenv::createImmutable()`, which fills `$_ENV`/`$_SERVER` and never calls `putenv()`. So
+  when the secret lived only in `.env` (the normal setup, written by `scripts/setup-env.php`),
+  `getenv()` returned `false`, the cast made it `''`, and every CSRF token and session cookie
+  was signed with an empty HMAC key. The test suite hid this because its bootstrap sets the
+  secret with `putenv()`.
+
+  The new `App\Services\AppSecret::value()` reads `$_ENV`, then `$_SERVER`, then `getenv()`,
+  the same order as `config/bootstrap.php`'s `$env` helper. It **throws a `RuntimeException`
+  when the secret is missing or blank** instead of letting the middlewares sign with `''`.
+  An application that was running with no usable `APP_SECRET` now fails every web request
+  (`public/index.php` builds a `Csrf` to share its token with views), rather than quietly
+  issuing forgeable tokens. CLI commands do not construct either middleware and are unaffected. Set
+  `APP_SECRET` in `.env` to fix it. Existing sessions and CSRF tokens were signed with the
+  empty key, so they stop validating once a real secret is in use, and users have to sign in
+  again.
+
+- **The rest of the `.env` keys read with a bare `getenv()` now take effect too.** The same
+  `createImmutable()` gap meant these were silently ignored when set only in `.env`:
+  - `CORS_ALLOWED_ORIGINS` (`App\Middlewares\CORS`): the allowlist was never applied, so CORS
+    stayed allow-all (`*`). **An app that set an allowlist in `.env` will now block origins
+    that are not on it.** That is what the setting always promised, but check the list before
+    deploying.
+  - `ENV_MODE` and `DB_DRIVER` (`App\Services\AppStatus`): the home page's status checks always
+    reported "Production" and "mysql". `.env_example` ships `ENV_MODE=development`, so a fresh
+    install showed the wrong mode.
+  - `DOCS_URL` (`app/views/Layouts/main.php`): the layout always linked to the default
+    documentation URL.
+  - `CSS_DIR`, `JS_DIR`, `IMG_DIR`, `VIEW_DIR`, `CACHE_DIR`, `UPLOAD_DIR`, `ERROR_LOG_DIR` and
+    `EVENT_LOG_DIR` (`config/dir.php`): the hard-coded defaults were always used. The values in
+    `.env_example` match those defaults, so only an app that changed them in `.env` is affected.
+
+  Application code now reads these through the new `App\Services\Env::get()`, which follows the
+  same rules as the `$env` helper in `config/*.php` (`$_ENV`, then `$_SERVER`, then `getenv()`;
+  unset or empty means the default; values are trimmed). `App\Services\AppSecret` uses it too.
+  `config/dir.php` gets its own copy of that helper, like the other config files, and now
+  defines `PATH` only if it is not already defined, the same guard `config/bootstrap.php` uses
+  for `APP`.
+
 ### Changed
 - **New projects send mail to a local [Mailpit](https://mailpit.axllent.org) inbox.**
   `.env_example` now sets `SMTP_PORT=1025` and `SMTP_ENCRYPTION=none` (was `587` and
@@ -36,6 +101,27 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
   written, not resolved, so a dotless name completed by a DNS search domain is not caught.
 
 ### Documentation
+- **The `monad/clarity` version this skeleton resolves to is now `1.16.2`** (was `1.16.1`).
+  1.16.2 fixes `MetaTag`'s `SEO_*` defaults: it read them with `getenv()` alone, so values in
+  this skeleton's `.env`, which `config/bootstrap.php` loads with `createImmutable()`, never
+  reached it. It now reads `$_ENV`, then `$_SERVER`, then `getenv()`. The `.env_example`
+  comment above the `SEO_*` keys now says so. The constraint stays `^1.0`.
+
+  An application that set `SEO_*` values in `.env` will start sending them in its meta tags.
+  Check `SEO_DEFAULT_IMAGE` in particular: until the fix above, `.env_example` set it to an
+  image the skeleton never shipped.
+
+  Clarity's `ReleasePolicy.md` items 4, 8 and 9, done from this side.
+  - **Item 4:** a fresh `create-project` (skeleton `v1.2.0`) resolved Clarity `v1.16.2` from
+    Packagist, at `4bfea03`. On SQLite, `setup` created both tables, and after `migrate`,
+    `mitosis health` passed every check with exit code 0. MySQL was not used this time: no
+    credentials for the local MySQL 8.4.13 server were available. With `SEO_LOCALE` and
+    `SEO_DEFAULT_DESCRIPTION` set in that project's `.env`, `getenv()` returned `false` and
+    `MetaTag::render()` still emitted both.
+  - **Item 8:** `CrossRepoContracts.md` and `RepoMap.md` are byte-identical between Clarity's
+    `v1.16.1` and `v1.16.2` and this repository, so neither mirror changed.
+  - **Item 9:** the "resolves to" line above.
+
 - **The `monad/clarity` version this skeleton resolves to is now `1.16.1`** (was `1.16.0`).
   1.16.1 is a test-only patch: a Clarity mail test that failed at random in CI now checks for a
   `Bcc:` header line instead of the letters `bcc`. Nothing in Clarity's `src/` changes, so an

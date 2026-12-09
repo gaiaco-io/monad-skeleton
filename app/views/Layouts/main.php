@@ -5,11 +5,12 @@
  * @var string $csrf_token Shared once in public/index.php for every request.
  */
 
+use App\Services\Env;
 use Monad\Clarity\Middlewares\Csrf;
 use Monad\Clarity\Middlewares\MetaTag;
 
 $csrf_token ??= '';
-$docsUrl = getenv('DOCS_URL') ?: 'https://github.com/gaiaco-io/monad-skeleton';
+$docsUrl = Env::get('DOCS_URL', 'https://github.com/gaiaco-io/monad-skeleton');
 ?>
 <!DOCTYPE html>
 <html lang="en">
