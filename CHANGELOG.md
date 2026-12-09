@@ -15,7 +15,8 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
 - **Every release entry from 1.4.0 on ends with "Upgrading an existing app"**, listing each changed file
   an app owns as recommended or optional, with the `git diff` that shows it (Clarity's
   `ReleasePolicy.md`, "Skeleton releases"). The 1.4.0 entry below gains its section after the
-  tag, the same way Clarity amends a released document in place.
+  tag, the same way Clarity amends a released document in place. It also notes that Clarity
+  2.0 will refuse unencrypted SMTP to a public host in `MailAdapters\Smtp` itself.
 
 ## [1.4.0] - 2026-12-10
 
@@ -79,7 +80,9 @@ skeleton's files are yours, so copy what you want from this list:
   instead of sending mail and SMTP credentials in the clear. Copy the `$isLocalRelay` closure and
   the check inside `$smtp`. Before deploying, confirm production sets `SMTP_ENCRYPTION` to
   `starttls` or `implicit`, or points `SMTP_HOST` at a local or private relay; otherwise the
-  check refuses to build the mailer, which is the check working.
+  check refuses to build the mailer, which is the check working. Clarity 2.0's
+  `MailAdapters\Smtp` refuses the same hosts itself (Clarity's CHANGELOG, Deprecated), so copying
+  this now gets the refusal before that upgrade forces it.
   `git diff v1.3.0 v1.4.0 -- config/mail.php`
 - **`resources/tests/Config/MailConfigTest.php`: recommended, with `config/mail.php`.** 1.4.0
   adds tests of the check above: the hosts it must accept, the ones it must refuse, and what the

@@ -76,8 +76,9 @@ release that adds a table reaches you. Commit the updated `composer.lock`, then 
 `app/`, `config/`, `public/`, `.env` or `mitosis` again, so a newer skeleton release changes
 nothing in your app. That is deliberate: you have edited these files, and nothing should rewrite
 them under you. Anything an existing app must have, security above all, ships in Clarity, so the
-command above delivers it. Skeleton 1.4.0's SMTP check came before that rule, and its upgrade
-notes say how to copy it.
+command above delivers it. Skeleton 1.4.0's SMTP check came before that rule. Clarity 2.0
+will enforce it in `MailAdapters\Smtp` itself, and until then 1.4.0's upgrade notes say how to copy
+it.
 
 A skeleton release changes how *new* projects start. From 1.4.0 on, each entry in
 [`CHANGELOG.md`](CHANGELOG.md) ends with **Upgrading an existing app**, which lists every file
