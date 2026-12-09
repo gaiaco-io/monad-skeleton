@@ -6,6 +6,19 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-10
+
+New projects test their mail locally. `.env_example` now delivers to
+[Mailpit](https://mailpit.axllent.org), an inbox that runs on the developer's machine, so the
+first `send()` lands somewhere visible with nothing to sign up for. Because that default sends
+unencrypted, `config/mail.php` now refuses `SMTP_ENCRYPTION=none` for any host that is not
+local. The skeleton also moves to Clarity 1.16.3.
+
+This is a minor rather than a patch: a new project's default behaviour changes, and a
+configuration that used to load, unencrypted SMTP to a public host, now fails. A project created
+from an earlier release keeps its own `.env` and `config/mail.php`, so nothing changes for it
+through Composer.
+
 ### Changed
 - **New projects send mail to a local [Mailpit](https://mailpit.axllent.org) inbox.**
   `.env_example` now sets `SMTP_PORT=1025` and `SMTP_ENCRYPTION=none` (was `587` and
@@ -30,6 +43,21 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
   addresses. Now that the template's default is `none`, a development `.env` copied to a server
   would otherwise send mail, and any SMTP credentials, in the clear. The host is judged as
   written, not resolved, so a dotless name completed by a DNS search domain is not caught.
+
+### Documentation
+- **The `monad/clarity` version this skeleton resolves to is now `1.16.3`** (was `1.16.2`).
+  1.16.3 lets `MailAdapters\Smtp` connect to a bare IPv6 host such as `::1`, which
+  `config/mail.php` accepts as a local relay; before, every send to it failed as a lookup of an
+  empty host name. The constraint stays `^1.0`.
+
+  Clarity's `ReleasePolicy.md` items 4, 8 and 9, done from this side.
+  - **Item 4:** a fresh `create-project` (skeleton `v1.3.0`) resolved Clarity `v1.16.3` from
+    Packagist, at `99da0b2`, with `resources/` absent from the installed package. On SQLite,
+    `setup` created both tables, and after `migrate`, `mitosis health` passed every check. MySQL
+    was not used: no credentials for a local MySQL server were available.
+  - **Item 8:** `CrossRepoContracts.md` and `RepoMap.md` are byte-identical between Clarity's
+    `v1.16.3` and this repository, so neither mirror changed.
+  - **Item 9:** the "resolves to" line above, and README's Status line.
 
 ## [1.3.0] - 2026-12-09
 
