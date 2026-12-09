@@ -227,8 +227,9 @@ but a blank sender is refused before anything is sent. Send mail as normal and r
 `.env` reaches Mailpit with `SMTP_PORT=1025` and `SMTP_ENCRYPTION=none`. **Before you deploy**,
 name a real provider in `MAIL_MAILERS`, or point `SMTP_HOST` at a real relay with
 `SMTP_PORT=587`, `SMTP_ENCRYPTION=starttls` and its `SMTP_USERNAME` and `SMTP_PASSWORD` —
-left on 1025, a real relay usually drops the connection and each send hangs until it times out. `none` sends mail unencrypted, so `config/mail.php` refuses it for
-any host that is not on your machine or a private network.
+left on 1025, a real relay usually drops the connection and each send hangs until it times
+out. `none` sends mail unencrypted, so `config/mail.php` refuses it for any host that is not
+on your machine or a private network.
 
 ## Taking payments
 

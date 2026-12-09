@@ -6,6 +6,31 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
 
 ## [Unreleased]
 
+### Changed
+- **New projects send mail to a local [Mailpit](https://mailpit.axllent.org) inbox.**
+  `.env_example` now sets `SMTP_PORT=1025` and `SMTP_ENCRYPTION=none` (was `587` and
+  `starttls`), so mail can be tested locally with nothing to sign up for. Before, a new project's
+  first `send()` failed unless something was listening on 587 with TLS. The README's new
+  "Testing mail locally" section shows how to start Mailpit and where to read the mail. The
+  fallbacks in `config/mail.php` stay `587` and `starttls`. Existing applications are unaffected,
+  because they own their `.env` and `config/mail.php`.
+
+### Security
+- **`config/mail.php` refuses `SMTP_ENCRYPTION=none` unless `SMTP_HOST` is local.** Local
+  means:
+  - an IPv4 address outside the global range (loopback, private, link-local);
+  - an IPv6 address that is loopback, unique-local or link-local, with an IPv4-mapped address
+    judged as its IPv4 address;
+  - a name with no dot that starts with a letter, such as a Docker service called `mailpit`;
+  - a name under `.localhost`, `.internal`, `.local` or `.home.arpa`.
+
+  Anything else raises an `InvalidArgumentException` naming the host, the settings a real relay
+  needs, and the private-IP route for an internal relay. That includes spellings that look local
+  but reach a public address, such as `16843009`, `[::ffff:1.1.1.1]` and 6to4 or NAT64
+  addresses. Now that the template's default is `none`, a development `.env` copied to a server
+  would otherwise send mail, and any SMTP credentials, in the clear. The host is judged as
+  written, not resolved, so a dotless name completed by a DNS search domain is not caught.
+
 ## [1.3.0] - 2026-12-09
 
 `.env` values now reach the code that reads them. `config/bootstrap.php` loads `.env` with
@@ -72,33 +97,10 @@ own, so the fixes below are applied to it by hand.
   for `APP`.
 
 ### Changed
-- **New projects send mail to a local [Mailpit](https://mailpit.axllent.org) inbox.**
-  `.env_example` now sets `SMTP_PORT=1025` and `SMTP_ENCRYPTION=none` (was `587` and
-  `starttls`), so mail can be tested locally with nothing to sign up for. Before, a new project's
-  first `send()` failed unless something was listening on 587 with TLS. The README's new
-  "Testing mail locally" section shows how to start Mailpit and where to read the mail. The
-  fallbacks in `config/mail.php` stay `587` and `starttls`. Existing applications are unaffected,
-  because they own their `.env` and `config/mail.php`.
 - **CI now tests PHP 8.4 and 8.5 as well as 8.2 and 8.3.** The supported floor is unchanged at
   `>=8.2`. This only adds coverage of the versions the skeleton is now developed and deployed
   on, and matches `monad/clarity`, whose CI gained the same two versions alongside 1.9.0.
   Workflow-only, so nothing reaches the Packagist dist.
-
-### Security
-- **`config/mail.php` refuses `SMTP_ENCRYPTION=none` unless `SMTP_HOST` is local.** Local
-  means:
-  - an IPv4 address outside the global range (loopback, private, link-local);
-  - an IPv6 address that is loopback, unique-local or link-local, with an IPv4-mapped address
-    judged as its IPv4 address;
-  - a name with no dot that starts with a letter, such as a Docker service called `mailpit`;
-  - a name under `.localhost`, `.internal`, `.local` or `.home.arpa`.
-
-  Anything else raises an `InvalidArgumentException` naming the host, the settings a real relay
-  needs, and the private-IP route for an internal relay. That includes spellings that look local
-  but reach a public address, such as `16843009`, `[::ffff:1.1.1.1]` and 6to4 or NAT64
-  addresses. Now that the template's default is `none`, a development `.env` copied to a server
-  would otherwise send mail, and any SMTP credentials, in the clear. The host is judged as
-  written, not resolved, so a dotless name completed by a DNS search domain is not caught.
 
 ### Documentation
 - **The `monad/clarity` version this skeleton resolves to is now `1.16.2`** (was `1.16.1`).
