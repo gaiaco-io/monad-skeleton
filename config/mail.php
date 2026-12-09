@@ -31,8 +31,9 @@
  *
  * Before trusting a pool, send one message through each member on its own. A pool exists to
  * reach its later members when the earlier ones fail, so a standby whose credentials and
- * egress have never been exercised is a standby you have no evidence about — and SMTP wants
- * outbound 587 or 465, the one Clarity component needing a port other than 443.
+ * egress have never been exercised is a standby you have no evidence about — and SMTP to a real
+ * relay wants outbound 587 or 465, the one Clarity component needing a port other than 443.
+ * `.env_example` points SMTP at Mailpit on 127.0.0.1:1025 for local development.
  */
 
 declare(strict_types=1);
@@ -61,7 +62,73 @@ return (static function (): Mail {
 
     $httpClient = new HttpClient();
 
-    $build = static function (string $name) use ($env, $httpClient): Mail {
+    // Whether SMTP_HOST, as written, names this machine or a private network. Local is:
+    //   - an IPv4 address outside the global range (loopback, private, link-local), or
+    //     an IPv6 address that is loopback, unique-local or link-local. An IPv4-mapped
+    //     IPv6 address is judged as the IPv4 address it is;
+    //   - a dotless name that starts with a letter, such as a Docker service called
+    //     `mailpit` (an integer like 16843009 is an IPv4 address in disguise);
+    //   - a name under a suffix no public name can carry.
+    // The name is judged as written, not resolved: a dotless name that a DNS search domain
+    // completes to a public host is not caught. Case, a trailing dot and IPv6 brackets do
+    // not change the answer.
+    $isLocalRelay = static function (string $host): bool {
+        $host = rtrim(strtolower(trim($host, '[] ')), '.');
+        $address = @inet_pton($host);
+
+        if ($address !== false) {
+            if (str_starts_with($address, str_repeat("\0", 10) . "\xff\xff")) {
+                $address = substr($address, 12);
+            }
+
+            if (strlen($address) === 4) {
+                return filter_var(inet_ntop($address), FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === false;
+            }
+
+            return $address === inet_pton('::1')
+                || (ord($address[0]) & 0xfe) === 0xfc                          // fc00::/7
+                || ($address[0] === "\xfe" && (ord($address[1]) & 0xc0) === 0x80); // fe80::/10
+        }
+
+        return preg_match('/^[a-z][a-z0-9_-]*$/', $host) === 1
+            || preg_match('/\.(localhost|internal|local|home\.arpa)$/', $host) === 1;
+    };
+
+    $smtp = static function () use ($env, $isLocalRelay): Smtp {
+        $host = $env('SMTP_HOST', '127.0.0.1');
+
+        // Named, never inferred from the port. A silent downgrade is indistinguishable from an
+        // interception, so switching it off has to be written down.
+        $encryption = match ($env('SMTP_ENCRYPTION', 'starttls')) {
+            'implicit', 'tls', 'ssl' => SmtpEncryption::ImplicitTls,
+            'none' => SmtpEncryption::None,
+            default => SmtpEncryption::StartTls,
+        };
+
+        // `none` exists for Mailpit. A development .env copied to a server must fail here,
+        // loudly, rather than send mail and credentials in the clear to a real relay.
+        if ($encryption === SmtpEncryption::None && !$isLocalRelay($host)) {
+            throw new InvalidArgumentException(sprintf(
+                'SMTP_ENCRYPTION is "none", which sends mail unencrypted, so it is only accepted '
+                . 'for a relay on this machine or a private network, such as Mailpit on '
+                . '127.0.0.1. SMTP_HOST is "%s". For a real mail server, set SMTP_ENCRYPTION to '
+                . 'starttls with SMTP_PORT 587 (or implicit with 465), and its SMTP_USERNAME and '
+                . 'SMTP_PASSWORD. If the relay is on a private network, use its private IP '
+                . 'address as SMTP_HOST instead.',
+                $host
+            ));
+        }
+
+        return new Smtp(
+            host: $host,
+            port: (int) $env('SMTP_PORT', '587'),
+            username: $env('SMTP_USERNAME') !== '' ? $env('SMTP_USERNAME') : null,
+            password: $env('SMTP_PASSWORD') !== '' ? $env('SMTP_PASSWORD') : null,
+            encryption: $encryption,
+        );
+    };
+
+    $build = static function (string $name) use ($env, $httpClient, $smtp): Mail {
         return match ($name) {
             'postmark' => new Postmark(
                 $env('POSTMARK_SERVER_TOKEN'),
@@ -85,19 +152,7 @@ return (static function (): Mail {
                 $env('MAILTRAP_INBOX_ID'),
                 $httpClient,
             ),
-            'smtp' => new Smtp(
-                host: $env('SMTP_HOST', '127.0.0.1'),
-                port: (int) $env('SMTP_PORT', '587'),
-                username: $env('SMTP_USERNAME') !== '' ? $env('SMTP_USERNAME') : null,
-                password: $env('SMTP_PASSWORD') !== '' ? $env('SMTP_PASSWORD') : null,
-                // Named, never inferred from the port. A silent downgrade is indistinguishable
-                // from an interception, so switching it off has to be written down.
-                encryption: match ($env('SMTP_ENCRYPTION', 'starttls')) {
-                    'implicit', 'tls', 'ssl' => SmtpEncryption::ImplicitTls,
-                    'none' => SmtpEncryption::None,
-                    default => SmtpEncryption::StartTls,
-                },
-            ),
+            'smtp' => $smtp(),
             default => throw new InvalidArgumentException(sprintf(
                 'MAIL_MAILERS names "%s", which is not a mailer this file can build. Use one or '
                 . 'more of: postmark, resend, sendgrid, mailgun, mailtrap, mailtrap_sandbox, smtp. '

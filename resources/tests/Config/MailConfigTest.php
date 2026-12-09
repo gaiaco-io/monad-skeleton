@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Config;
 
+use Dotenv\Dotenv;
 use InvalidArgumentException;
 use Monad\Clarity\Services\Mail;
 use Monad\Clarity\Services\Mail\MailerPool;
 use Monad\Clarity\Services\MailAdapters\Postmark;
 use Monad\Clarity\Services\MailAdapters\Resend;
 use Monad\Clarity\Services\MailAdapters\Smtp;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -30,6 +32,7 @@ final class MailConfigTest extends TestCase
         'POSTMARK_SERVER_TOKEN',
         'RESEND_API_KEY',
         'SMTP_HOST',
+        'SMTP_PORT',
         'SMTP_USERNAME',
         'SMTP_PASSWORD',
         'SMTP_ENCRYPTION',
@@ -131,6 +134,140 @@ final class MailConfigTest extends TestCase
     {
         $_ENV['MAIL_MAILERS'] = 'smtp';
         $_ENV['SMTP_ENCRYPTION'] = 'none';
+
+        self::assertInstanceOf(Smtp::class, self::load());
+    }
+
+    /**
+     * Hosts where unencrypted SMTP never crosses the public internet: this machine, a private
+     * network, a Docker service name, or a suffix no public name can carry.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function localHosts(): iterable
+    {
+        foreach (['127.0.0.1', '127.0.0.53', 'LOCALHOST', 'localhost.', '[::1]', 'mailpit',
+                  'host.docker.internal', 'app.localhost', 'printer.local', 'nas.home.arpa',
+                  'mail_pit', '172.18.0.3', '192.168.1.10', 'fd00::5', 'fe80::1',
+                  '[::ffff:127.0.0.1]'] as $host) {
+            yield $host => [$host];
+        }
+    }
+
+    /**
+     * Includes spellings that look local but reach the public internet: an integer or hex name
+     * resolves to a public IPv4 address, an IPv4-mapped IPv6 address is its IPv4 address, and
+     * 6to4 and NAT64 addresses are routed onward to one.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function publicHosts(): iterable
+    {
+        foreach (['smtp.example.com', 'smtp.gmail.com.', 'mailpit.example.com',
+                  'localhost.example.com', '8.8.8.8', '2606:4700:4700::1111',
+                  '16843009', '0x1010101', '[::ffff:1.1.1.1]', '::8.8.8.8',
+                  '[2002:808:808::1]', '64:ff9b::8.8.8.8'] as $host) {
+            yield $host => [$host];
+        }
+    }
+
+    #[DataProvider('localHosts')]
+    public function testUnencryptedSmtpIsAcceptedForALocalRelay(string $host): void
+    {
+        $_ENV['MAIL_MAILERS'] = 'smtp';
+        $_ENV['SMTP_HOST'] = $host;
+        $_ENV['SMTP_ENCRYPTION'] = 'none';
+
+        self::assertInstanceOf(Smtp::class, self::load());
+    }
+
+    /** A development `.env` copied to a server must fail loudly, not send in the clear. */
+    #[DataProvider('publicHosts')]
+    public function testUnencryptedSmtpIsRefusedForAnythingElse(string $host): void
+    {
+        $_ENV['MAIL_MAILERS'] = 'smtp';
+        $_ENV['SMTP_HOST'] = $host;
+        $_ENV['SMTP_ENCRYPTION'] = 'none';
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(sprintf('SMTP_HOST is "%s"', $host));
+
+        self::load();
+    }
+
+    /**
+     * The template leaves SMTP_PORT at Mailpit's 1025 and the credentials blank, so the fix the
+     * refusal names must cover all three, or the next deploy hangs on a closed port.
+     */
+    public function testTheRefusalNamesEverySettingARealRelayNeeds(): void
+    {
+        $_ENV['MAIL_MAILERS'] = 'smtp';
+        $_ENV['SMTP_HOST'] = 'smtp.example.com';
+        $_ENV['SMTP_ENCRYPTION'] = 'none';
+
+        try {
+            self::load();
+            self::fail('Unencrypted SMTP to a public host was accepted.');
+        } catch (InvalidArgumentException $e) {
+            self::assertStringContainsString('set SMTP_ENCRYPTION to starttls with SMTP_PORT 587', $e->getMessage());
+            self::assertStringContainsString('SMTP_USERNAME and SMTP_PASSWORD', $e->getMessage());
+        }
+    }
+
+    /** A relay with a dotted internal name is refused, so the message offers the way through. */
+    public function testTheRefusalOffersThePrivateAddressForAnInternalRelay(): void
+    {
+        $_ENV['MAIL_MAILERS'] = 'smtp';
+        $_ENV['SMTP_HOST'] = 'relay.corp.example.com';
+        $_ENV['SMTP_ENCRYPTION'] = 'none';
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('If the relay is on a private network, use its private IP address');
+
+        self::load();
+    }
+
+    /**
+     * The template must turn encryption *off*, not merely build an Smtp: the same template
+     * aimed at a public host has to be refused, which only happens if `none` resolved to None.
+     */
+    public function testTheEnvTemplateTurnsEncryptionOffSoTheGuardCoversIt(): void
+    {
+        $template = Dotenv::parse((string) file_get_contents(__DIR__ . '/../../../.env_example'));
+
+        foreach (['MAIL_MAILERS', 'SMTP_PORT', 'SMTP_ENCRYPTION'] as $key) {
+            $_ENV[$key] = $template[$key];
+        }
+        $_ENV['SMTP_HOST'] = 'smtp.example.com';
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('SMTP_HOST is "smtp.example.com"');
+
+        self::load();
+    }
+
+    /** A new project's `.env` is this template, so its first send must reach Mailpit. */
+    public function testTheEnvTemplatePointsAtMailpitAndPassesTheGuard(): void
+    {
+        $template = Dotenv::parse((string) file_get_contents(__DIR__ . '/../../../.env_example'));
+
+        self::assertSame('127.0.0.1', $template['SMTP_HOST']);
+        self::assertSame('1025', $template['SMTP_PORT']);
+        self::assertSame('none', $template['SMTP_ENCRYPTION']);
+        self::assertSame('', $template['SMTP_USERNAME']);
+
+        foreach (['MAIL_MAILERS', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_ENCRYPTION'] as $key) {
+            $_ENV[$key] = $template[$key];
+        }
+
+        self::assertInstanceOf(Smtp::class, self::load());
+    }
+
+    public function testEncryptedSmtpToAPublicHostIsUntouchedByTheGuard(): void
+    {
+        $_ENV['MAIL_MAILERS'] = 'smtp';
+        $_ENV['SMTP_HOST'] = 'smtp.example.com';
+        $_ENV['SMTP_ENCRYPTION'] = 'starttls';
 
         self::assertInstanceOf(Smtp::class, self::load());
     }
