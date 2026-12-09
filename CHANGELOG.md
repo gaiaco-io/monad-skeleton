@@ -6,6 +6,14 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-10
+
+How an existing app upgrades, written down. The README says what Composer updates and what it
+never touches, and every release entry from 1.4.0 on ends with the files an existing app may want
+to copy. The skeleton also moves to Clarity 1.17.0, which announces that Clarity 2.0's
+`MailAdapters\Smtp` refuses unencrypted SMTP to a public host itself. Documentation only, so a
+patch.
+
 ### Documentation
 - **README explains how an existing app upgrades.** A new "Upgrading an existing app" section
   separates the two halves. Clarity updates with `composer update monad/clarity`, plus
@@ -17,6 +25,25 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
   `ReleasePolicy.md`, "Skeleton releases"). The 1.4.0 entry below gains its section after the
   tag, the same way Clarity amends a released document in place. It also notes that Clarity
   2.0 will refuse unencrypted SMTP to a public host in `MailAdapters\Smtp` itself.
+- **The `monad/clarity` version this skeleton resolves to is now `1.17.0`** (was `1.16.3`).
+  1.17.0 changes nothing in Clarity's `src/`. It deprecates `SmtpEncryption::None` for a host
+  that is not local, refused from Clarity 2.0.0, and the hosts it calls local are exactly those
+  this skeleton's `config/mail.php` accepts. The constraint stays `^1.0`.
+
+  Clarity's `ReleasePolicy.md` items 4, 8, 9 and 10, done from this side.
+  - **Item 4:** a fresh `create-project` (skeleton `v1.4.0`) resolved Clarity `v1.17.0` from
+    Packagist, at `6f1575c`, with `resources/` and `CLAUDE.md` absent from the installed package.
+    On SQLite, `setup` created both tables, and after `migrate`, `mitosis health` passed every
+    check with exit code 0. MySQL was not used.
+  - **Item 8:** `CrossRepoContracts.md` and `RepoMap.md` are byte-identical between Clarity's
+    `v1.17.0` and this repository, so neither mirror changed.
+  - **Item 9:** the "resolves to" line above, and README's Status line.
+  - **Item 10:** the section below.
+
+### Upgrading an existing app
+No file an app owns changed. `composer update monad/clarity` brings Clarity 1.17.0, with no change
+of your own. If your app sends with `SMTP_ENCRYPTION=none`, check that `SMTP_HOST` is local before
+Clarity 2.0; copying 1.4.0's `config/mail.php` check, below, finds out now.
 
 ## [1.4.0] - 2026-12-10
 
