@@ -6,6 +6,61 @@ All notable changes to `monad/skeleton` are documented in this file. Format foll
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-10
+
+The skeleton moves to Clarity 1.18.0, whose `Utils\HMAC` refuses an empty key. 1.3.0's `AppSecret`
+refused a blank `APP_SECRET` in projects created from it on; Clarity now refuses an empty signing
+key in every application, whichever skeleton it came from. Only a comment changes in this
+repository's code, so a patch.
+
+### Documentation
+- **`AppSecret`'s docblock no longer says Clarity's `HMAC::sign()` accepts an empty key.** From
+  Clarity 1.18.0 it refuses one. The docblock now gives the reason `AppSecret` still checks: it
+  fails first, at the middleware's construction, and names `APP_SECRET`.
+- **The `monad/clarity` version this skeleton resolves to is now `1.18.0`** (was `1.17.0`).
+  `HMAC::sign()` throws for an empty key, and `HMAC::verify()` returns `false` under one. A
+  project from this skeleton never reaches either, because `AppSecret` refuses first with a
+  message that names `APP_SECRET`. The suite is unchanged at 142 tests, including
+  `AppSecretTest`'s check that a `Csrf` keyed with `''` answers 403. The constraint stays `^1.0`.
+
+  Clarity's `ReleasePolicy.md` items 4, 8, 9 and 10, done from this side.
+  - **Item 4:** a fresh `create-project` (skeleton `v1.4.1`) resolved Clarity `v1.18.0` from
+    Packagist, at `50df710`, with `resources/` and `CLAUDE.md` absent from the installed package.
+    On SQLite, `setup` created both tables, and after `migrate`, `mitosis health` passed every
+    check with exit code 0. Served locally, `GET /` answered 200 with a CSRF token in the page.
+    MySQL was not used.
+  - **Item 8:** `CrossRepoContracts.md` and `RepoMap.md` are byte-identical between Clarity's
+    `v1.18.0` and this repository, so neither mirror changed.
+  - **Item 9:** the "resolves to" line above, and README's Status line.
+  - **Item 10:** the section below.
+
+### Upgrading an existing app
+`composer update monad/clarity` brings Clarity 1.18.0.
+
+One file an app owns changed, in a comment only:
+
+- `app/Services/AppSecret.php` — **optional**. Its docblock no longer claims Clarity accepts an
+  empty key.
+
+```sh
+git diff v1.4.1 v1.4.2 -- app/Services/AppSecret.php
+```
+
+If your app was created before 1.3.0, check that `APP_SECRET` reaches it before you update. Those
+releases read it with `getenv()`, which sees nothing set only in `.env`, so the app may be signing
+with an empty key although `.env` sets one. On Clarity 1.18.0 such an app fails every web request,
+because `public/index.php` signs a CSRF token on each one. Copying 1.3.0's fix is **recommended**:
+
+- `app/Services/Env.php` and `app/Services/AppSecret.php`, new in 1.3.0;
+- `app/Middlewares/Csrf.php` and `app/Middlewares/Authentication.php`, which pass
+  `AppSecret::value()` instead of `(string) getenv('APP_SECRET')`.
+
+```sh
+git diff v1.2.0 v1.3.0 -- app/Services/Env.php app/Services/AppSecret.php app/Middlewares/Csrf.php app/Middlewares/Authentication.php
+```
+
+1.3.0's entry below describes the rest of that release.
+
 ## [1.4.1] - 2026-12-10
 
 How an existing app upgrades, written down. The README says what Composer updates and what it
