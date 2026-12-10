@@ -15,9 +15,10 @@ use RuntimeException;
  * putenv(). A bare getenv('APP_SECRET') therefore sees nothing when the secret lives only
  * in .env.
  *
- * A missing or blank secret throws rather than returning '': Clarity's HMAC::sign() accepts
- * an empty key without complaint, so carrying on would issue tokens anyone can forge — a
- * failure indistinguishable from success.
+ * A missing or blank secret throws rather than returning '', since a token signed with an
+ * empty key is one anyone can forge. Clarity's HMAC::sign() refuses an empty key too, but
+ * only once something signs, and without naming the variable to set; this fails first, at
+ * the middleware's construction, and says which.
  *
  * @package App\Services
  */

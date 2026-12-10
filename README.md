@@ -5,8 +5,8 @@ developers and small teams. This is the project you clone/create to build an app
 framework itself lives in [`monad/clarity`](https://github.com/gaiaco-io/monad-clarity),
 installed as a dependency.
 
-**Status:** `1.4.1`, published on Packagist. Depends on `monad/clarity ^1.0`, which
-currently resolves to `1.17.0`. The two packages have independent version lines; each
+**Status:** `1.4.2`, published on Packagist. Depends on `monad/clarity ^1.0`, which
+currently resolves to `1.18.0`. The two packages have independent version lines; each
 repository's `CHANGELOG.md` is the authoritative record of its own.
 
 ## Requirements
